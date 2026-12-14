@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>fp-bench · FingerprintJS test bench</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%231d1c1a%27/%3E%3Crect x=%274%27 y=%274%27 width=%278%27 height=%278%27 fill=%27%23c2410c%27/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap masthead__row">
+        <div>
+          <span class="brand">fp-bench</span>
+          <span class="brand__sub">a test bench for <code>@fingerprintjs/fingerprintjs</code></span>
+        </div>
+        <div class="masthead__meta">
+          <span>lib <b id="m-version">—</b></span>
+          <span>run <b id="m-run">#0</b></span>
+          <button class="btn btn--small" id="btn-rerun">Run again</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc wrap">
+      <a href="#s-result">01 Result</a>
+      <a href="#s-checks">02 Self-checks</a>
+      <a href="#s-stability">03 Stability</a>
+      <a href="#s-visits">04 Across visits</a>
+      <a href="#s-components">05 Components</a>
+      <a href="#s-timing">06 Timing</a>
+      <a href="#s-canvas">07 Canvas</a>
+      <a href="#s-raw">08 Raw output</a>
+    </nav>
+
+    <main class="wrap">
+      <!-- 01 -->
+      <section id="s-result" class="sheet">
+        <h2><span class="num">01</span> Result</h2>
+        <p class="lede">
+          What <code>FingerprintJS.load()</code> followed by <code>agent.get()</code> returned for this browser, just now.
+        </p>
+
+        <div class="idbox">
+          <div class="idbox__label">visitorId</div>
+          <div class="idbox__value" id="r-id">collecting…</div>
+          <div class="idbox__actions">
+            <button class="btn" id="btn-copy-id">Copy</button>
+            <button class="btn" id="btn-download">Download JSON</button>
+          </div>
+        </div>
+
+        <dl class="facts">
+          <div><dt>confidence</dt><dd id="r-score">—</dd></div>
+          <div><dt>load()</dt><dd id="r-load">—</dd></div>
+          <div><dt>get()</dt><dd id="r-get">—</dd></div>
+          <div><dt>sources</dt><dd id="r-count">—</dd></div>
+          <div><dt>errored</dt><dd id="r-errors">—</dd></div>
+          <div><dt>platform</dt><dd id="r-platform">—</dd></div>
+        </dl>
+        <p class="note" id="r-comment"></p>
+      </section>
+
+      <!-- 02 -->
+      <section id="s-checks" class="sheet">
+        <h2><span class="num">02</span> Self-checks</h2>
+        <p class="lede">
+          Small assertions against the library's public API. If one of these fails, the package isn't
+          behaving the way its docs say it should in this browser.
+        </p>
+        <button class="btn" id="btn-checks">Run checks</button>
+        <ol class="checks" id="checks"></ol>
+      </section>
+
+      <!-- 03 -->
+      <section id="s-stability" class="sheet">
+        <h2><span class="num">03</span> Stability</h2>
+        <p class="lede">
+          Builds a fresh agent N times in a row and compares the IDs. A fresh agent per run matters:
+          calling <code>get()</code> twice on one agent reuses cached values and proves nothing.
+        </p>
+        <div class="row">
+          <label class="field">runs
+            <select id="stab-n">
+              <option>5</option>
+              <option selected>10</option>
+              <option>25</option>
+            </select>
+          </label>
+          <button class="btn" id="btn-stab">Start</button>
+          <div class="progress" aria-hidden="true"><div class="progress__bar" id="stab-bar"></div></div>
+          <span class="mono muted" id="stab-status"></span>
+        </div>
+        <div id="stab-out"></div>
+      </section>
+
+      <!-- 04 -->
+      <section id="s-visits" class="sheet">
+        <h2><span class="num">04</span> Across visits</h2>
+        <p class="lede">
+          Every run is stored in this browser's localStorage (the ID plus a small hash per component, no raw
+          values). Reload, restart the browser, or come back tomorrow and see what moved.
+        </p>
+        <div class="callout">
+          <b>Incognito test.</b> Private windows don't share localStorage, so this table can't follow you there.
+          Copy the ID below, open this page in a private window, and compare by eye:
+          <span class="mono hl" id="v-short">—</span>
+        </div>
+        <div id="v-diff"></div>
+        <table class="grid" id="v-table">
+          <thead><tr><th>when</th><th>visitorId</th><th>version</th><th>vs. now</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="btn btn--quiet" id="btn-clear-history">Clear history</button>
+      </section>
+
+      <!-- 05 -->
+      <section id="s-components" class="sheet">
+        <h2><span class="num">05</span> Components</h2>
+        <p class="lede">
+          Every entropy source that fed the hash. Untick a row to drop it, and the custom ID below is recomputed
+          with <code>FingerprintJS.hashComponents()</code>, which is the same thing <code>docs/extending.md</code> describes.
+        </p>
+        <div class="custom">
+          <div>
+            <div class="idbox__label">custom id (without unticked rows)</div>
+            <div class="mono custom__id" id="c-id">—</div>
+          </div>
+          <div class="custom__state" id="c-state"></div>
+        </div>
+        <div class="row">
+          <input class="search" id="c-filter" placeholder="filter by name or category" />
+          <button class="btn btn--quiet" id="btn-tick-all">Tick all</button>
+          <button class="btn btn--quiet" id="btn-stable">Untick the volatile ones</button>
+        </div>
+        <table class="grid grid--components" id="c-table">
+          <thead>
+            <tr><th></th><th>source</th><th>group</th><th>status</th><th class="r">ms</th><th>value</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- 06 -->
+      <section id="s-timing" class="sheet">
+        <h2><span class="num">06</span> Timing</h2>
+        <p class="lede">
+          How long each source took on the last run. The async ones (fonts, audio, ad-block probes) start
+          first and overlap, so these don't add up to the total.
+        </p>
+        <div class="bars" id="t-bars"></div>
+        <div class="tip" id="t-tip" hidden></div>
+      </section>
+
+      <!-- 07 -->
+      <section id="s-canvas" class="sheet">
+        <h2><span class="num">07</span> Canvas</h2>
+        <p class="lede">
+          The two images the canvas source draws off-screen. Pixel-level differences between machines (GPU,
+          driver, font smoothing, emoji font) are what make these useful.
+        </p>
+        <div class="canvas-pair">
+          <figure><div class="canvas-slot" id="cv-geo"></div><figcaption>geometry</figcaption></figure>
+          <figure><div class="canvas-slot" id="cv-text"></div><figcaption>text</figcaption></figure>
+        </div>
+        <p class="note" id="cv-note"></p>
+      </section>
+
+      <!-- 08 -->
+      <section id="s-raw" class="sheet">
+        <h2><span class="num">08</span> Raw output</h2>
+        <p class="lede">The output of <code>componentsToDebugString()</code>. Paste this into a bug report.</p>
+        <button class="btn" id="btn-copy-raw">Copy</button>
+        <pre class="raw" id="raw"></pre>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      Runs entirely in your browser. Nothing is sent anywhere (<code>monitoring: false</code>).
+    </footer>
+
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
